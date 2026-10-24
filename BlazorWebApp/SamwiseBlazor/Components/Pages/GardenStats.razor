@@ -175,6 +175,12 @@
             timestampSet.Add(timestamp);
 
             var key = string.IsNullOrWhiteSpace(reading.SensorDeviceName) ? reading.SourceDeviceId.ToString() : reading.SensorDeviceName;
+            if (!string.IsNullOrWhiteSpace(reading.SensorDescription))
+            {
+                key += $" - {reading.SensorDescription}";
+            }
+
+            //check to see if the key exists in the dictionary, if not create a new entry for that key
             if (!sensorValues.TryGetValue(key, out var sensorMap))
             {
                 sensorMap = new Dictionary<string, int>();
@@ -226,6 +232,11 @@
             timestampSet.Add(timestamp);
 
             var key = string.IsNullOrWhiteSpace(reading.SensorDeviceName) ? reading.SourceDeviceId.ToString() : reading.SensorDeviceName;
+            if (!string.IsNullOrWhiteSpace(reading.SensorDescription))
+            {
+                key += $" - {reading.SensorDescription}";
+            }
+
             if (!sensorValues.TryGetValue(key, out var sensorMap))
             {
                 sensorMap = new Dictionary<string, float>();
@@ -276,6 +287,11 @@
             timestampSet.Add(timestamp);
 
             var key = string.IsNullOrWhiteSpace(reading.SensorDeviceName) ? reading.SourceDeviceId.ToString() : reading.SensorDeviceName;
+            if (!string.IsNullOrWhiteSpace(reading.SensorDescription))
+            {
+                key += $" - {reading.SensorDescription}";
+            }
+            
             if (!sensorValues.TryGetValue(key, out var sensorMap))
             {
                 sensorMap = new Dictionary<string, float>();

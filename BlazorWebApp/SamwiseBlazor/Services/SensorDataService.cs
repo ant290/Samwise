@@ -133,9 +133,11 @@ public class SensorDataService : ISensorDataService
         string query = "SELECT sd.sourceDeviceId, sd.timestamp, " +
                         "sr.sensorId, sr.sensorType, sr.valueInt, " +
                         "sr.valueBool, sr.valueString, sr.valueFloat, sdv.name AS SensorDeviceName " +
+                        "sdet.description AS SensorDescription " +
                         "FROM SensorData sd " +
                         "JOIN SensorReadings sr ON sd.Id = sr.sensorDataId " +
                         "JOIN SensorDevices sdv ON sd.sourceDeviceId = sdv.Id " +
+                        "JOIN SensorDetails sdet ON sd.sourceDeviceId = sdet.SensorDeviceId AND sr.sensorId = sdet.SensorId " +
                         $"WHERE CAST((sd.timestamp - 621355968000000000) / 10000000 AS INTEGER) >= strftime('%s', 'now', '-{daysBack} days') " +
                         sensorTypeWhere +
                         sourceDeviceWhere;

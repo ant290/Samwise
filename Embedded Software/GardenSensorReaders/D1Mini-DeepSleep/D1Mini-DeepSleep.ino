@@ -8,11 +8,11 @@
 #include <Arduino_JSON.h>
 #include <DHT.h>
 
-#define uS_TO_S_FACTOR 1000000  /* Conversion factor for micro seconds to seconds */
+#define uS_TO_S_FACTOR 1000000ULL  /* Conversion factor for micro seconds to seconds */
 #define TIME_TO_SLEEP  3600      /* Time ESP32 will go to sleep (in seconds) */
 
-#define sensivity (4.2 / 4095.0) //4095 //1023
-#define maxVoltage 4.2
+#define sensivity (4.2 / 4095.0); //4095 //1023
+#define maxVoltage 4.2;
 
 const int deviceID = 3;
 const char* ssid = "NETWORK";
@@ -26,7 +26,9 @@ const int sensorPowerPin = 2;
 const int batteryPin = 36;
 
 //AO pin on moisture reader
-const int analogMoisturePin = 34;
+const int analogMoisturePin1 = 34;
+const int analogMoisturePin2 = 35;
+const int analogMoisturePin3 = 39;
 
 //DO pin on moisture reader
 const int digitalMoisturePin = 13;
@@ -131,9 +133,17 @@ String getJsonContent() {
   }
 
   //read moisture pins
-  int moistureValue = analogRead(analogMoisturePin);
-  Serial.print("moisture: ");
-  Serial.println(moistureValue);
+  int moistureValue1 = analogRead(analogMoisturePin1);
+  Serial.print("moisture1: ");
+  Serial.println(moistureValue1);
+
+  int moistureValue2 = analogRead(analogMoisturePin2);
+  Serial.print("moisture2: ");
+  Serial.println(moistureValue2);
+
+  int moistureValue3 = analogRead(analogMoisturePin3);
+  Serial.print("moisture3: ");
+  Serial.println(moistureValue3);
 
   int digitalVal = digitalRead(digitalMoisturePin);
   Serial.print("digital moisture: ");
@@ -182,14 +192,30 @@ String getJsonContent() {
 
   sensorReadingsArray[2] = sensorReading2;
 
-  // soil moisture reading
+  // soil moisture reading1
   JSONVar sensorReading3;
   sensorReading3["sensorId"] = (int) 4;
   sensorReading3["sensorType"] = (int) 1;
-  sensorReading3["valueInt"] = moistureValue;
-  sensorReading3["valueBool"] = digitalVal == LOW;
+  sensorReading3["valueInt"] = moistureValue1;
+  //sensorReading3["valueBool"] = digitalVal == LOW; //removed as not really useful
 
   sensorReadingsArray[3] = sensorReading3;
+
+  // soil moisture reading2
+  JSONVar sensorReading4;
+  sensorReading4["sensorId"] = (int) 5;
+  sensorReading4["sensorType"] = (int) 1;
+  sensorReading4["valueInt"] = moistureValue2;
+
+  sensorReadingsArray[4] = sensorReading4;
+
+  // soil moisture reading3
+  JSONVar sensorReading5;
+  sensorReading5["sensorId"] = (int) 6;
+  sensorReading5["sensorType"] = (int) 1;
+  sensorReading5["valueInt"] = moistureValue3;
+
+  sensorReadingsArray[5] = sensorReading5;
 
   sensorData["sensorReadings"] = sensorReadingsArray;
 
