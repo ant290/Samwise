@@ -132,7 +132,7 @@ public class SensorDataService : ISensorDataService
         using var connection = _sqliteDatabase.GetConnection();
         string query = "SELECT sd.sourceDeviceId, sd.timestamp, " +
                         "sr.sensorId, sr.sensorType, sr.valueInt, " +
-                        "sr.valueBool, sr.valueString, sr.valueFloat, sdv.name AS SensorDeviceName " +
+                        "sr.valueBool, sr.valueString, sr.valueFloat, sdv.name AS SensorDeviceName, " +
                         "sdet.description AS SensorDescription " +
                         "FROM SensorData sd " +
                         "JOIN SensorReadings sr ON sd.Id = sr.sensorDataId " +
