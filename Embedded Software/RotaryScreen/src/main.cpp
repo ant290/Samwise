@@ -79,6 +79,35 @@ void turnScreenOff() {
   ledcWrite(SCREEN_BACKLIGHT_PIN, 0);
 }
 
+void animateLeafScale(void *object, int32_t scale) {
+  lv_obj_set_style_transform_scale(
+    static_cast<lv_obj_t *>(object), scale, LV_PART_MAIN);
+}
+
+void animateNameScale(void *object, int32_t scale) {
+  lv_obj_set_style_transform_scale(
+    static_cast<lv_obj_t *>(object), scale, LV_PART_MAIN);
+}
+
+void animateOpacity(void *object, int32_t opacity) {
+  lv_obj_set_style_opa(
+    static_cast<lv_obj_t *>(object), opacity, LV_PART_MAIN);
+}
+
+void createScaleAnimation(
+  lv_obj_t *object, int32_t startScale, int32_t endScale,
+  uint32_t delay, lv_anim_exec_xcb_t execCallback) {
+  lv_anim_t animation;
+  lv_anim_init(&animation);
+  lv_anim_set_var(&animation, object);
+  lv_anim_set_values(&animation, startScale, endScale);
+  lv_anim_set_duration(&animation, 480);
+  lv_anim_set_delay(&animation, delay);
+  lv_anim_set_exec_cb(&animation, execCallback);
+  lv_anim_set_path_cb(&animation, lv_anim_path_ease_in_out);
+  lv_anim_start(&animation);
+}
+
 void lvglFlush(lv_display_t *display, const lv_area_t *area, uint8_t *pixels) {
   uint16_t *rgbPixels = (uint16_t *)pixels;
   const uint32_t pixelCount =
@@ -139,6 +168,8 @@ void createWelcomeScreen() {
   lv_obj_set_style_bg_opa(leaf, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_set_style_border_width(leaf, 0, LV_PART_MAIN);
   lv_obj_set_style_transform_rotation(leaf, 450, LV_PART_MAIN);
+  lv_obj_set_style_transform_scale(leaf, 192, LV_PART_MAIN);
+  lv_obj_set_style_opa(leaf, LV_OPA_TRANSP, LV_PART_MAIN);
 
   lv_obj_t *vein = lv_obj_create(screen);
   lv_obj_remove_style_all(vein);
@@ -148,12 +179,50 @@ void createWelcomeScreen() {
   lv_obj_set_style_bg_color(vein, lv_color_hex(0xC9DFA9), LV_PART_MAIN);
   lv_obj_set_style_bg_opa(vein, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_set_style_transform_rotation(vein, 450, LV_PART_MAIN);
+  lv_obj_set_style_transform_scale(vein, 192, LV_PART_MAIN);
+  lv_obj_set_style_opa(vein, LV_OPA_TRANSP, LV_PART_MAIN);
 
   lv_obj_t *name = lv_label_create(screen);
   lv_label_set_text(name, "Samwise");
   lv_obj_set_style_text_font(name, &lv_font_montserrat_48, LV_PART_MAIN);
   lv_obj_set_style_text_color(name, lv_color_hex(0x31543A), LV_PART_MAIN);
   lv_obj_align(name, LV_ALIGN_CENTER, 0, 155);
+  lv_obj_set_style_transform_scale(name, 192, LV_PART_MAIN);
+  lv_obj_set_style_opa(name, LV_OPA_TRANSP, LV_PART_MAIN);
+
+  createScaleAnimation(leaf, 192, 256, 50, animateLeafScale);
+  createScaleAnimation(vein, 192, 256, 150, animateLeafScale);
+  createScaleAnimation(name, 192, 256, 300, animateNameScale);
+
+  lv_anim_t leafFade;
+  lv_anim_init(&leafFade);
+  lv_anim_set_var(&leafFade, leaf);
+  lv_anim_set_values(&leafFade, LV_OPA_TRANSP, LV_OPA_COVER);
+  lv_anim_set_duration(&leafFade, 360);
+  lv_anim_set_delay(&leafFade, 50);
+  lv_anim_set_exec_cb(&leafFade, animateOpacity);
+  lv_anim_set_path_cb(&leafFade, lv_anim_path_ease_out);
+  lv_anim_start(&leafFade);
+
+  lv_anim_t veinFade;
+  lv_anim_init(&veinFade);
+  lv_anim_set_var(&veinFade, vein);
+  lv_anim_set_values(&veinFade, LV_OPA_TRANSP, LV_OPA_COVER);
+  lv_anim_set_duration(&veinFade, 300);
+  lv_anim_set_delay(&veinFade, 150);
+  lv_anim_set_exec_cb(&veinFade, animateOpacity);
+  lv_anim_set_path_cb(&veinFade, lv_anim_path_ease_out);
+  lv_anim_start(&veinFade);
+
+  lv_anim_t nameFade;
+  lv_anim_init(&nameFade);
+  lv_anim_set_var(&nameFade, name);
+  lv_anim_set_values(&nameFade, LV_OPA_TRANSP, LV_OPA_COVER);
+  lv_anim_set_duration(&nameFade, 300);
+  lv_anim_set_delay(&nameFade, 300);
+  lv_anim_set_exec_cb(&nameFade, animateOpacity);
+  lv_anim_set_path_cb(&nameFade, lv_anim_path_ease_out);
+  lv_anim_start(&nameFade);
 }
 
 void setup() {
@@ -183,7 +252,7 @@ void setup() {
   lv_init();
   lv_tick_set_cb(millis);
 
-  const size_t bufferSize = sizeof(uint16_t) * SCREEN_WIDTH * 40;
+  const size_t bufferSize = sizeof(uint16_t) * SCREEN_WIDTH * 80;
   lvBuffer1 = (uint8_t *)heap_caps_malloc(bufferSize, MALLOC_CAP_SPIRAM);
   lvBuffer2 = (uint8_t *)heap_caps_malloc(bufferSize, MALLOC_CAP_SPIRAM);
   if (!lvBuffer1) lvBuffer1 = (uint8_t *)malloc(bufferSize);
@@ -252,5 +321,5 @@ void loop() {
   }
 
   lv_timer_handler();
-  delay(5);
+  delay(1);
 }
