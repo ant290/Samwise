@@ -42,6 +42,14 @@ static uint32_t lastInteractionMillis = 0;
 static uint8_t rawEncoderButtonState = HIGH;
 static uint8_t stableEncoderButtonState = HIGH;
 static uint32_t encoderButtonChangedAt = 0;
+static lv_obj_t *moistureScreen = nullptr;
+static lv_obj_t *temperatureScreen = nullptr;
+static lv_obj_t *homeScreen = nullptr;
+static uint8_t activeScreenIndex = 0;
+static bool wasTouchDown = false;
+static bool touchStartedOff = false;
+static int16_t swipeStartX = 0;
+static int16_t swipeLastX = 0;
 
 static const int8_t encoderTransitions[16] = {
   0, -1, 1, 0,
@@ -154,9 +162,8 @@ void boardPowerOn() {
   setBrightness(brightnessPercent);
 }
 
-void createWelcomeScreen() {
-  lv_obj_t *screen = lv_screen_active();
-  lv_obj_set_style_bg_color(screen, lv_color_hex(0xF7F5EC), LV_PART_MAIN);
+void createWelcomeScreen(lv_obj_t *screen) {
+  lv_obj_set_style_bg_color(screen, lv_color_hex(0x183C2B), LV_PART_MAIN);
   lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, LV_PART_MAIN);
 
   lv_obj_t *leaf = lv_obj_create(screen);
@@ -185,7 +192,7 @@ void createWelcomeScreen() {
   lv_obj_t *name = lv_label_create(screen);
   lv_label_set_text(name, "Samwise");
   lv_obj_set_style_text_font(name, &lv_font_montserrat_48, LV_PART_MAIN);
-  lv_obj_set_style_text_color(name, lv_color_hex(0x31543A), LV_PART_MAIN);
+  lv_obj_set_style_text_color(name, lv_color_hex(0xF1ECDC), LV_PART_MAIN);
   lv_obj_align(name, LV_ALIGN_CENTER, 0, 155);
   lv_obj_set_style_transform_scale(name, 192, LV_PART_MAIN);
   lv_obj_set_style_opa(name, LV_OPA_TRANSP, LV_PART_MAIN);
@@ -223,6 +230,70 @@ void createWelcomeScreen() {
   lv_anim_set_exec_cb(&nameFade, animateOpacity);
   lv_anim_set_path_cb(&nameFade, lv_anim_path_ease_out);
   lv_anim_start(&nameFade);
+}
+
+void createTemperatureScreen(lv_obj_t *screen) {
+  lv_obj_set_style_bg_color(screen, lv_color_hex(0x183C2B), LV_PART_MAIN);
+  lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, LV_PART_MAIN);
+
+  lv_obj_t *title = lv_label_create(screen);
+  lv_label_set_text(title, "Ambient Temperature");
+  lv_obj_set_style_text_font(title, &lv_font_montserrat_32, LV_PART_MAIN);
+  lv_obj_set_style_text_color(title, lv_color_hex(0xF1ECDC), LV_PART_MAIN);
+  lv_obj_align(title, LV_ALIGN_CENTER, 0, -80);
+
+  lv_obj_t *value = lv_label_create(screen);
+  lv_label_set_text(value, "-- C");
+  lv_obj_set_style_text_font(value, &lv_font_montserrat_48, LV_PART_MAIN);
+  lv_obj_set_style_text_color(value, lv_color_hex(0xF1ECDC), LV_PART_MAIN);
+  lv_obj_align(value, LV_ALIGN_CENTER, 0, 20);
+
+  lv_obj_t *status = lv_label_create(screen);
+  lv_label_set_text(status, "Waiting for sensor");
+  lv_obj_set_style_text_font(status, &lv_font_montserrat_20, LV_PART_MAIN);
+  lv_obj_set_style_text_color(status, lv_color_hex(0xC9DFA9), LV_PART_MAIN);
+  lv_obj_align(status, LV_ALIGN_CENTER, 0, 100);
+}
+
+void createMoistureScreen(lv_obj_t *screen) {
+  lv_obj_set_style_bg_color(screen, lv_color_hex(0x183C2B), LV_PART_MAIN);
+  lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, LV_PART_MAIN);
+
+  lv_obj_t *title = lv_label_create(screen);
+  lv_label_set_text(title, "Soil Moisture");
+  lv_obj_set_style_text_font(title, &lv_font_montserrat_32, LV_PART_MAIN);
+  lv_obj_set_style_text_color(title, lv_color_hex(0xF1ECDC), LV_PART_MAIN);
+  lv_obj_align(title, LV_ALIGN_CENTER, 0, -80);
+
+  lv_obj_t *value = lv_label_create(screen);
+  lv_label_set_text(value, "--%");
+  lv_obj_set_style_text_font(value, &lv_font_montserrat_48, LV_PART_MAIN);
+  lv_obj_set_style_text_color(value, lv_color_hex(0xF1ECDC), LV_PART_MAIN);
+  lv_obj_align(value, LV_ALIGN_CENTER, 0, 20);
+
+  lv_obj_t *status = lv_label_create(screen);
+  lv_label_set_text(status, "Waiting for sensor");
+  lv_obj_set_style_text_font(status, &lv_font_montserrat_20, LV_PART_MAIN);
+  lv_obj_set_style_text_color(status, lv_color_hex(0xC9DFA9), LV_PART_MAIN);
+  lv_obj_align(status, LV_ALIGN_CENTER, 0, 100);
+}
+
+void switchToScreen(uint8_t index) {
+  if (index > 2 || index == activeScreenIndex) return;
+
+  lv_obj_t *target = nullptr;
+  lv_screen_load_anim_t animation = LV_SCR_LOAD_ANIM_MOVE_LEFT;
+  if (index < activeScreenIndex) {
+    animation = LV_SCR_LOAD_ANIM_MOVE_RIGHT;
+  }
+
+  if (index == 0) target = homeScreen;
+  if (index == 1) target = moistureScreen;
+  if (index == 2) target = temperatureScreen;
+
+  activeScreenIndex = index;
+  lv_screen_load_anim(
+    target, animation, 220, 0, false);
 }
 
 void setup() {
@@ -265,7 +336,16 @@ void setup() {
     LV_DISPLAY_RENDER_MODE_PARTIAL);
   lv_display_set_flush_cb(lvDisplay, lvglFlush);
 
-  createWelcomeScreen();
+  homeScreen = lv_obj_create(NULL);
+  moistureScreen = lv_obj_create(NULL);
+  temperatureScreen = lv_obj_create(NULL);
+
+  createWelcomeScreen(homeScreen);
+  createMoistureScreen(moistureScreen);
+  createTemperatureScreen(temperatureScreen);
+
+  activeScreenIndex = 0;
+  lv_screen_load(homeScreen);
 }
 
 void loop() {
@@ -306,14 +386,34 @@ void loop() {
     stableEncoderButtonState = rawEncoderButtonState;
     if (stableEncoderButtonState == LOW) {
       registerInteraction();
-      wakeScreen();
+      if (screenOff) {
+        wakeScreen();
+      }
     }
   }
 
   if (boardTouch.touched()) {
-    boardTouch.getPoint(0);
+    CST_TS_Point point = boardTouch.getPoint(0);
+    if (!wasTouchDown) {
+      swipeStartX = point.x;
+      swipeLastX = point.x;
+      touchStartedOff = screenOff;
+      wasTouchDown = true;
+    } else {
+      swipeLastX = point.x;
+    }
     registerInteraction();
-    wakeScreen();
+    if (screenOff) wakeScreen();
+  } else if (wasTouchDown) {
+    if (!touchStartedOff && !screenOff) {
+      const int16_t deltaX = swipeLastX - swipeStartX;
+      if (deltaX <= -80 && activeScreenIndex < 2) {
+        switchToScreen(activeScreenIndex + 1);
+      } else if (deltaX >= 80 && activeScreenIndex > 0) {
+        switchToScreen(activeScreenIndex - 1);
+      }
+    }
+    wasTouchDown = false;
   }
 
   if (!screenOff && millis() - lastInteractionMillis >= SCREEN_TIMEOUT_MS) {
