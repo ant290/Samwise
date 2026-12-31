@@ -175,7 +175,6 @@ void createWelcomeScreen(lv_obj_t *screen) {
   lv_obj_set_style_bg_opa(leaf, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_set_style_border_width(leaf, 0, LV_PART_MAIN);
   lv_obj_set_style_transform_rotation(leaf, 450, LV_PART_MAIN);
-  lv_obj_set_style_transform_scale(leaf, 192, LV_PART_MAIN);
   lv_obj_set_style_opa(leaf, LV_OPA_TRANSP, LV_PART_MAIN);
 
   lv_obj_t *vein = lv_obj_create(screen);
@@ -186,7 +185,6 @@ void createWelcomeScreen(lv_obj_t *screen) {
   lv_obj_set_style_bg_color(vein, lv_color_hex(0xC9DFA9), LV_PART_MAIN);
   lv_obj_set_style_bg_opa(vein, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_set_style_transform_rotation(vein, 450, LV_PART_MAIN);
-  lv_obj_set_style_transform_scale(vein, 192, LV_PART_MAIN);
   lv_obj_set_style_opa(vein, LV_OPA_TRANSP, LV_PART_MAIN);
 
   lv_obj_t *name = lv_label_create(screen);
@@ -194,12 +192,7 @@ void createWelcomeScreen(lv_obj_t *screen) {
   lv_obj_set_style_text_font(name, &lv_font_montserrat_48, LV_PART_MAIN);
   lv_obj_set_style_text_color(name, lv_color_hex(0xF1ECDC), LV_PART_MAIN);
   lv_obj_align(name, LV_ALIGN_CENTER, 0, 155);
-  lv_obj_set_style_transform_scale(name, 192, LV_PART_MAIN);
   lv_obj_set_style_opa(name, LV_OPA_TRANSP, LV_PART_MAIN);
-
-  createScaleAnimation(leaf, 192, 256, 50, animateLeafScale);
-  createScaleAnimation(vein, 192, 256, 150, animateLeafScale);
-  createScaleAnimation(name, 192, 256, 300, animateNameScale);
 
   lv_anim_t leafFade;
   lv_anim_init(&leafFade);
@@ -282,10 +275,6 @@ void switchToScreen(uint8_t index) {
   if (index > 2 || index == activeScreenIndex) return;
 
   lv_obj_t *target = nullptr;
-  lv_screen_load_anim_t animation = LV_SCR_LOAD_ANIM_MOVE_LEFT;
-  if (index < activeScreenIndex) {
-    animation = LV_SCR_LOAD_ANIM_MOVE_RIGHT;
-  }
 
   if (index == 0) target = homeScreen;
   if (index == 1) target = moistureScreen;
@@ -293,7 +282,7 @@ void switchToScreen(uint8_t index) {
 
   activeScreenIndex = index;
   lv_screen_load_anim(
-    target, animation, 220, 0, false);
+    target, LV_SCR_LOAD_ANIM_FADE_ON, 120, 0, false);
 }
 
 void setup() {
@@ -323,7 +312,7 @@ void setup() {
   lv_init();
   lv_tick_set_cb(millis);
 
-  const size_t bufferSize = sizeof(uint16_t) * SCREEN_WIDTH * 80;
+  const size_t bufferSize = sizeof(uint16_t) * SCREEN_WIDTH * 120;
   lvBuffer1 = (uint8_t *)heap_caps_malloc(bufferSize, MALLOC_CAP_SPIRAM);
   lvBuffer2 = (uint8_t *)heap_caps_malloc(bufferSize, MALLOC_CAP_SPIRAM);
   if (!lvBuffer1) lvBuffer1 = (uint8_t *)malloc(bufferSize);
